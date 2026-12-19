@@ -1,0 +1,24 @@
+# Visual Studio and local build files
+.vs/
+Debug/
+Release/
+x64/
+x86/
+build/
+*.user
+*.suo
+*.obj
+*.o
+*.exe
+*.pdb
+*.ilk
+
+# Generated index, main and overflow files
+*.bin
+
+# LaTeX build files (the report PDF is tracked)
+*.aux
+*.log
+*.toc
+*.out
+*.synctex.gz

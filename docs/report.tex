@@ -1,0 +1,148 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}   
+\usepackage[polish]{babel}    
+\usepackage[T1]{fontenc}
+\usepackage[a4paper, margin=0.5in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+
+\title{Projekt 2 - Indeksowo-sekwencyjna organizacja pliku}
+\author{Dawid Bindek}
+\date{14 grudnia 2025}
+
+\begin{document}
+
+\maketitle 
+
+\tableofcontents
+
+\newpage
+
+\section{Wstęp}
+Celem projektu jest implementacja oraz analiza indeksowo-sekwencyjnej organizacji pliku.
+Na gotowym programie przeprowadzono eksperymenty, które posłużyły do analizy zachowania algorytmu w zależności od przyjętych parametrów implementacyjnych.
+
+\section{Implementacja}
+
+\subsection{Uwagi ogólne}
+\begin{itemize}
+    \item Symulacja odczytu i zapisu blokowego stanowi oddzielną warstwę logiki programu i została zrealizowana za pomocą dedykowanej klasy.
+    \item Operacja reorganizacji jest wywoływana automatycznie po spełnieniu określonych warunków (domyślnie, gdy rozmiar obszaru przepełnienia osiągnie 25\% rozmiaru obszaru głównego).
+    \item Podczas reorganizacji strony obszaru głównego są zapełniane jedynie do z góry określonego poziomu (domyślnie do 75\%), co pozwala ograniczyć częstotliwość trafiania nowych rekordów do obszaru przepełnienia.
+\end{itemize}
+
+\subsection{Działanie programu}
+Program udostępnia użytkownikowi następujące komendy:
+\begin{itemize}
+    \item \texttt{INSERT} - wstawienie rekordu,
+    \item \texttt{FIND} - wyszukanie rekordu i wyświetlenie jego zawartości,
+    \item \texttt{PRINT} - wyświetlenie całej zawartości pliku danych oraz indeksu,
+    \item \texttt{REORG} - ręczne wymuszenie reorganizacji,
+    \item \texttt{LOAD} - załadowanie rekordów z pliku,
+    \item \texttt{BATCH} - wykonanie serii komend zapisanych w pliku,
+    \item \texttt{GENRANDOM} - wygenerowanie i wstawienie zadanej liczby rekordów,
+    \item \texttt{EXIT} - zakończenie działania programu.
+\end{itemize}
+
+Po wykonaniu każdej operacji wyświetlana jest liczba operacji odczytu i zapisu blokowego wykonanych do jej realizacji.
+
+\subsection{Typ rekordu}
+Typ rekordu wykorzystywany w programie opisuje studenta oraz jego średnie ocen z kolejnych lat studiów. Rekord został rozszerzony o klucz, według którego dane są sortowane i indeksowane.
+
+Struktura rekordu przedstawia się następująco:
+\begin{itemize}
+    \item klucz rekordu,
+    \item identyfikator studenta,
+    \item imię o maksymalnej długości 32 znaków, bez spacji,
+    \item tablica pięciu średnich ocen z poszczególnych lat studiów,
+    \item wskaźnik przepełnienia,
+    \item znacznik ważności rekordu.
+\end{itemize}
+
+Podczas wprowadzania nowego rekordu wymagane jest podanie wyłącznie pierwszych czterech pól.
+
+\subsection{Format plików testowych}
+Program obsługuje dwa rodzaje plików testowych, oba zapisane w formacie tekstowym.
+
+Pierwszy typ stanowi plik zawierający kolejne rekordy przeznaczone do wczytania. Taki plik może zostać załadowany za pomocą komendy \texttt{LOAD}.
+
+Drugi typ to plik zawierający serię komend do wykonania, przy czym każda linia pliku odpowiada jednej komendzie. Plik tego rodzaju może zostać wczytany za pomocą komendy \texttt{BATCH}.
+
+\section{Opis metody}
+Indeksowo-sekwencyjna organizacja pliku jest rozszerzeniem organizacji czysto sekwencyjnej, wzbogaconym o indeks, który zapewnia szybszy dostęp do danych oraz wsparcie dla operacji wstawiania nowych rekordów. Struktura ta składa się z trzech głównych elementów: obszaru głównego, obszaru przepełnienia oraz indeksu.
+
+\subsection{Obszar główny}
+Obszar główny jest miejscem, w którym domyślnie przechowywane są rekordy. Podzielony jest on na strony o stałej wielkości, w obrębie których rekordy są uporządkowane rosnąco według wartości klucza.
+
+\subsection{Obszar przepełnienia}
+Obszar przepełnienia jest wykorzystywany w sytuacji, gdy na stronie obszaru głównego, do której powinien trafić nowy rekord, brakuje wolnego miejsca. W obszarze przepełnienia tworzone są łańcuchy rekordów, które odzwierciedlają kolejność, w jakiej rekordy powinny znaleźć się w obszarze głównym po przeprowadzeniu reorganizacji.
+
+Łańcuch przepełnienia rozpoczyna się od rekordu w obszarze głównym, którego wskaźnik przepełnienia wskazuje na pierwszy rekord zapisany w obszarze przepełnienia. Przeszukiwanie obszaru przepełnienia znacząco wydłuża czas dostępu do rekordu, dlatego konieczne jest okresowe przeprowadzanie reorganizacji struktury, polegającej na przeniesieniu rekordów z obszaru przepełnienia do obszaru głównego.
+
+Podczas reorganizacji strony obszaru głównego nie są zapełniane w całości, aby pozostawić wolne miejsce na nowo dodawane rekordy i opóźnić moment, w którym kolejne rekordy muszą trafiać do obszaru przepełnienia.
+
+\subsection{Indeks}
+Indeks jest strukturą pomocniczą zawierającą tabelę wpisów składających się z następujących informacji:
+\begin{itemize}
+    \item pierwszy klucz na stronie,
+    \item numer strony w obszarze głównym.
+\end{itemize}
+
+Dzięki indeksowi możliwe jest szybkie określenie strony, na której znajduje się poszukiwany rekord, co znacząco usprawnia zarówno operacje wyszukiwania, jak i wyznaczanie miejsca wstawienia nowego rekordu.
+\subsection{Opis eksperymentu}
+Na gotowym programie przeprowadzono eksperyment polegający na określeniu liczby operacji dyskowych wymaganych do wstawienia 500 wygenerowanych rekordów w zależności od wartości współczynnika $\alpha$. W trakcie badań analizowano wartości współczynnika $\alpha$ z zakresu od 20\% do 80\%, zwiększając jego wartość co 20 punktów procentowych.
+
+Podczas eksperymentu wielkość strony ustalono na 10 rekordów, natomiast próg automatycznej reorganizacji wynosił 40\%.
+
+Współczynnik $\alpha$ określa w jakim stopniu strona zostanie wypełniona po reorganizacji.
+
+\subsection{Wyniki eksperymentu}
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+$\alpha$ & Odczyty & Zapisy & Łącznie \\ \hline
+20\% & 2464 & 1106 & 3570 \\ \hline
+40\% & 2421 & 1124 & 3545 \\ \hline
+60\% & 2517 & 1201 & 3718 \\ \hline
+80\% & 2541 & 1151 & 3692 \\ \hline
+\end{tabular}
+\caption{Liczba operacji dyskowych w zależności od wartości współczynnika $\alpha$}
+\label{tab:eksperyment1}
+\end{table}
+
+\subsection{Wnioski}
+Wyniki przeprowadzonego eksperymentu wskazują, że optymalna wartość współczynnika $\alpha$ znajduje się w okolicach 40\%. Dla tej wartości uzyskano najmniejszą liczbę operacji dyskowych, co świadczy o najbardziej efektywnym działaniu algorytmu w tych warunkach.
+
+\section{Eksperyment drugi}
+
+\subsection{Opis eksperymentu}
+Drugi eksperyment miał charakter analogiczny do pierwszego, z tą różnicą, że tym razem zmieniany był próg automatycznej reorganizacji. Analizowano jego wartości z zakresu od 20\% do 80\%, zwiększając je co 20 punktów procentowych, przy stałej wartości współczynnika $\alpha$ równej 70\%.
+
+\subsection{Wyniki eksperymentu}
+\begin{table}[h]
+\centering
+\begin{tabular}{|c|c|c|c|}
+\hline
+Próg reorganizacji & Odczyty & Zapisy & Łącznie \\ \hline
+20\% & 2597 & 1226 & 3823 \\ \hline
+40\% & 2550 & 1196 & 3746 \\ \hline
+60\% & 2394 & 1144 & 3538 \\ \hline
+80\% & 2915 & 1164 & 4079 \\ \hline
+\end{tabular}
+\caption{Liczba operacji dyskowych w zależności od progu automatycznej reorganizacji}
+\label{tab:eksperyment2}
+\end{table}
+
+\subsection{Wnioski}
+Najniższy koszt operacji dyskowych uzyskano dla progu automatycznej reorganizacji równego 60\%. Wynik ten wskazuje, że ustawienie tego parametru w okolicach tej wartości pozwala na uzyskanie najbardziej korzystnego rezultatu.
+
+\section{Podsumowanie}
+W ramach projektu zrealizowano implementację indeksowo-sekwencyjnej organizacji pliku wraz z obsługą podstawowych operacji, takich jak wstawianie, wyszukiwanie oraz reorganizacja danych. Dodatkowo zaimplementowano mechanizm symulacji odczytu i zapisu blokowego, który umożliwił analizę kosztów operacji dyskowych.
+
+Przeprowadzone eksperymenty pozwoliły na ocenę wpływu wybranych parametrów implementacyjnych na wydajność struktury danych. Wyniki pierwszego eksperymentu wykazały, że współczynnik wypełnienia stron $\alpha$ ma ograniczony wpływ na całkowitą liczbę operacji dyskowych, jednak jego optymalna wartość w badanych warunkach znajduje się w okolicach 40\%. Z kolei drugi eksperyment pokazał, że próg automatycznej reorganizacji ma istotny wpływ na efektywność działania algorytmu, a najkorzystniejsze rezultaty uzyskano dla wartości zbliżonej do 60\%.
+
+Uzyskane wyniki potwierdzają zasadność stosowania indeksowo-sekwencyjnej organizacji pliku w systemach, w których istotne jest zachowanie kompromisu pomiędzy szybkim dostępem do danych a kosztem operacji aktualizacji. Projekt pozwolił również na praktyczne zrozumienie wpływu parametrów strukturalnych na zachowanie algorytmów operujących na danych zapisanych w pamięci masowej.
+
+\end{document}
